@@ -1,0 +1,1072 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Мопс-Зацепер</title>
+<style>
+  * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: #111;
+    color: #fff;
+    font-family: Arial, sans-serif;
+    touch-action: manipulation;
+  }
+  canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+  #topBar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    min-height: 44px;
+    padding: 6px 12px;
+    background: rgba(0, 0, 0, 0.58);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 14px;
+    font-weight: bold;
+    z-index: 5;
+  }
+  .top-left, .top-right {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+  }
+  #balanceWrap {
+    position: fixed;
+    top: 54px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: min(320px, 80vw);
+    text-align: center;
+    z-index: 5;
+  }
+  #balanceTrack {
+    position: relative;
+    height: 14px;
+    background: rgba(0, 0, 0, 0.6);
+    border: 2px solid #fff;
+    border-radius: 999px;
+    overflow: hidden;
+  }
+  #balanceSafe {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 25%;
+    width: 50%;
+    background: rgba(68, 204, 102, 0.45);
+  }
+  #balanceMarker {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 12px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: #ffcc00;
+    border-radius: 999px;
+  }
+  #bottomControls {
+    position: fixed;
+    left: 14px;
+    right: 14px;
+    bottom: 14px;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    pointer-events: none;
+    z-index: 6;
+  }
+  .btn-pair {
+    display: flex;
+    gap: 10px;
+    pointer-events: auto;
+  }
+  button {
+    border: 0;
+    border-radius: 10px;
+    padding: 10px 14px;
+    font-family: Arial, sans-serif;
+    font-size: 14px;
+    font-weight: bold;
+    cursor: pointer;
+    background: #fff;
+    color: #111;
+  }
+  button:active { transform: scale(0.97); }
+  .btn-yellow { background: #ffcc00; color: #111; }
+  .btn-green { background: #38b000; color: #fff; }
+  .btn-red { background: #d62828; color: #fff; }
+  .btn-dark { background: #333; color: #fff; }
+  .pad-btn {
+    min-width: 72px;
+    height: 60px;
+    border-radius: 14px;
+    background: rgba(0, 0, 0, 0.58);
+    color: #fff;
+    border: 2px solid rgba(255, 255, 255, 0.75);
+    font-size: 16px;
+  }
+  .screen {
+    position: fixed;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 12px;
+    background: rgba(0, 0, 0, 0.42);
+    z-index: 10;
+  }
+  .card {
+    width: 100%;
+    max-width: 460px;
+    max-height: 88vh;
+    overflow-y: auto;
+    background: rgba(20, 24, 30, 0.92);
+    border: 2px solid rgba(255, 255, 255, 0.25);
+    border-radius: 14px;
+    padding: 16px;
+  }
+  .card h1, .card h2, .card h3 {
+    margin: 2px 0 10px;
+    text-align: center;
+  }
+  .status {
+    min-height: 18px;
+    margin: 4px 0 8px;
+    text-align: center;
+    font-size: 13px;
+    color: #ffd166;
+  }
+  .line {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 8px;
+    align-items: center;
+  }
+  input {
+    flex: 1;
+    min-width: 130px;
+    padding: 9px 10px;
+    border-radius: 8px;
+    border: 1px solid rgba(255, 255, 255, 0.35);
+    background: rgba(0, 0, 0, 0.45);
+    color: #fff;
+    font-size: 14px;
+  }
+  .item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 9px 10px;
+    margin-bottom: 6px;
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.08);
+    font-size: 13px;
+  }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+
+<canvas id="scene"></canvas>
+
+<div id="topBar">
+  <div class="top-left">
+    <span id="uiNick">Ник: Гость</span>
+    <span id="uiCoins">Монеты: 0</span>
+    <span id="uiSpeed">0 км/ч</span>
+  </div>
+  <div class="top-right">
+    <span id="uiTimer">60.0 с</span>
+    <span id="uiShield" class="hidden">Щит: 0.0 с</span>
+    <button id="btnBackMenu" class="btn-dark" style="padding:5px 10px;">Меню</button>
+  </div>
+</div>
+
+<div id="balanceWrap" class="hidden">
+  <div id="balanceTrack">
+    <div id="balanceSafe"></div>
+    <div id="balanceMarker"></div>
+  </div>
+</div>
+
+<div id="bottomControls" class="hidden">
+  <div class="btn-pair">
+    <button id="btnLeft" class="pad-btn">&larr;</button>
+    <button id="btnRight" class="pad-btn">&rarr;</button>
+  </div>
+  <div class="btn-pair">
+    <button id="btnShield" class="pad-btn">Щит</button>
+    <button id="btnJump" class="pad-btn">Прыжок</button>
+  </div>
+</div>
+
+<div id="menuScreen" class="screen">
+  <div class="card">
+    <h1>Мопс-Зацепер</h1>
+    <div id="menuStatus" class="status"></div>
+
+    <div class="line">
+      <input id="nickField" type="text" maxlength="20" placeholder="Ваш никнейм">
+      <button id="btnSaveNick" class="btn-green">Сохранить</button>
+      <button id="btnLoginNick">Войти</button>
+    </div>
+
+    <div class="line">
+      <input id="searchField" type="text" placeholder="Поиск пользователей по нику">
+    </div>
+    <div id="searchList"></div>
+
+    <h3>Уровни (выжить 1 минуту)</h3>
+    <div id="levelList"></div>
+
+    <div class="line" style="justify-content:center;margin-top:10px;">
+      <button id="btnShop" class="btn-yellow">Магазин</button>
+      <button id="btnAdmin" class="btn-dark">Админ-панель</button>
+    </div>
+  </div>
+</div>
+
+<div id="shopScreen" class="screen hidden">
+  <div class="card">
+    <h2>Магазин</h2>
+    <div id="shopStatus" class="status"></div>
+    <div class="line" style="justify-content:center;">
+      <button id="tabSkins" class="btn-yellow">Скины</button>
+      <button id="tabUpgrades">Улучшения</button>
+      <button id="btnShopClose" class="btn-dark">Назад</button>
+    </div>
+    <div id="skinsBox"></div>
+    <div id="upgradesBox" class="hidden"></div>
+  </div>
+</div>
+
+<div id="adminScreen" class="screen hidden">
+  <div class="card">
+    <h2>Админ-панель</h2>
+    <div id="adminStatus" class="status"></div>
+    <div class="line">
+      <input id="adminPassField" type="password" placeholder="Введите пароль">
+      <button id="btnAdminCheck" class="btn-yellow">Войти</button>
+    </div>
+    <div id="adminBody" class="hidden">
+      <div class="line">
+        <input id="adminCoinsField" type="number" placeholder="Количество монет">
+        <button id="btnAdminSetCoins" class="btn-green">Задать</button>
+      </div>
+    </div>
+    <div class="line" style="justify-content:center;">
+      <button id="btnAdminClose" class="btn-dark">Назад</button>
+    </div>
+  </div>
+</div>
+
+<div id="userScreen" class="screen hidden">
+  <div class="card">
+    <h2 id="userTitle">Пользователь</h2>
+    <div id="userStatus" class="status"></div>
+    <div class="line">
+      <button id="btnSwitchUser" class="btn-green">Войти в этот профиль</button>
+    </div>
+    <div class="line">
+      <input id="modPassField" type="password" placeholder="Пароль управления">
+      <button id="btnModCheck" class="btn-yellow">Открыть</button>
+    </div>
+    <div id="modBody" class="hidden">
+      <div class="line">
+        <input id="modCoinsField" type="number" placeholder="Новый баланс монет">
+        <button id="btnModSaveCoins" class="btn-green">Сохранить монеты</button>
+      </div>
+      <div class="line">
+        <button id="btnModBlock" class="btn-red">Заблокировать админ-панель</button>
+      </div>
+    </div>
+    <div class="line" style="justify-content:center;">
+      <button id="btnUserClose" class="btn-dark">Назад</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const DB_KEY = 'mops_zaceper_original_side_v2';
+const ADMIN_CODE = 'ТимурАдминЛУЧШИЙ666';
+const MOD_CODE = 'ТИМУРЛЕГЕНДА67';
+
+const LEVELS = [
+  { id: 1, title: '1. Лёгкий', speed: 300, shake: 0.42, reward: 200 },
+  { id: 2, title: '2. Средний', speed: 2500, shake: 0.68, reward: 600 },
+  { id: 3, title: '3. Сложный', speed: 10000, shake: 0.96, reward: 1500 },
+  { id: 4, title: '4. Сложнее сложного', speed: 150000, shake: 1.32, reward: 5000 },
+  { id: 5, title: '5. Хард', speed: 500000, shake: 1.72, reward: 10000 }
+];
+
+const SKINS = [
+  { id: 'base', name: 'Классический мопс', price: 0, fur: '#dfba86', dark: '#3c2a1e', hat: null, scarf: null },
+  { id: 'scarf', name: 'Тёплый шарф', price: 300, fur: '#dfba86', dark: '#3c2a1e', hat: null, scarf: '#d62828' },
+  { id: 'driver', name: 'Фуражка машиниста', price: 800, fur: '#d5ac74', dark: '#2f2117', hat: '#1d3557', scarf: '#457b9d' },
+  { id: 'crown', name: 'Корона скорости', price: 2500, fur: '#ebd09a', dark: '#3c2a1e', hat: '#ffcc00', scarf: '#9b2226' },
+  { id: 'ghost', name: 'Дымчатый мопс', price: 4500, fur: '#7d746d', dark: '#24211f', hat: '#1b1b1e', scarf: '#00b4d8' }
+];
+
+function defaultUser(nick) {
+  return {
+    nick,
+    coins: 0,
+    skins: ['base'],
+    skin: 'base',
+    shieldOwned: false,
+    shieldCost: 1000,
+    magnetOwned: false,
+    adminBlocked: false
+  };
+}
+
+function readDB() {
+  try {
+    const raw = localStorage.getItem(DB_KEY);
+    if (raw) {
+      const data = JSON.parse(raw);
+      if (data && data.users) return data;
+    }
+  } catch (e) {}
+  return { active: 'Гость', users: { 'Гость': defaultUser('Гость') } };
+}
+
+let db = readDB();
+function writeDB() {
+  localStorage.setItem(DB_KEY, JSON.stringify(db));
+}
+function me() {
+  if (!db.users[db.active]) db.users[db.active] = defaultUser(db.active);
+  return db.users[db.active];
+}
+
+let actx = null;
+function playTone(freq, sec, type = 'triangle', vol = 0.05) {
+  try {
+    if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)();
+    const o = actx.createOscillator();
+    const g = actx.createGain();
+    o.type = type;
+    o.frequency.value = freq;
+    g.gain.value = vol;
+    o.connect(g);
+    g.connect(actx.destination);
+    o.start();
+    o.stop(actx.currentTime + sec);
+  } catch (e) {}
+}
+
+const canvas = document.getElementById('scene');
+const ctx = canvas.getContext('2d');
+function fitCanvas() {
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+}
+window.addEventListener('resize', fitCanvas);
+fitCanvas();
+
+const game = {
+  running: false,
+  level: LEVELS[0],
+  timeLeft: 60,
+  bal: 0,
+  balVel: 0,
+  jumpY: 0,
+  jumpVy: 0,
+  shieldTime: 0,
+  dist: 0,
+  crates: [],
+  crateCd: 1.5,
+  left: false,
+  right: false,
+  prevTs: 0,
+  clackCd: 0
+};
+
+function syncBar() {
+  const u = me();
+  document.getElementById('uiNick').textContent = 'Ник: ' + u.nick;
+  document.getElementById('uiCoins').textContent = 'Монеты: ' + u.coins;
+  document.getElementById('uiSpeed').textContent =
+    (game.running ? game.level.speed : 0).toLocaleString('ru-RU') + ' км/ч';
+  document.getElementById('uiTimer').textContent = game.timeLeft.toFixed(1) + ' с';
+
+  const sh = document.getElementById('uiShield');
+  if (game.shieldTime > 0) {
+    sh.classList.remove('hidden');
+    sh.textContent = 'Щит: ' + game.shieldTime.toFixed(1) + ' с';
+  } else {
+    sh.classList.add('hidden');
+  }
+
+  const sBtn = document.getElementById('btnShield');
+  sBtn.textContent = u.shieldOwned ? 'Щит (1)' : 'Щит (0)';
+  sBtn.disabled = !u.shieldOwned || game.shieldTime > 0;
+}
+
+function drawLevels() {
+  const box = document.getElementById('levelList');
+  box.innerHTML = '';
+  LEVELS.forEach(lvl => {
+    const el = document.createElement('div');
+    el.className = 'item';
+    el.innerHTML = `<span><b>${lvl.title}</b><br>${lvl.speed.toLocaleString('ru-RU')} км/ч • +${lvl.reward} монет</span>`;
+    const go = document.createElement('button');
+    go.className = 'btn-yellow';
+    go.textContent = 'Старт';
+    go.onclick = () => launchLevel(lvl);
+    el.appendChild(go);
+    box.appendChild(el);
+  });
+}
+
+function launchLevel(lvl) {
+  game.running = true;
+  game.level = lvl;
+  game.timeLeft = 60;
+  game.bal = 0;
+  game.balVel = 0;
+  game.jumpY = 0;
+  game.jumpVy = 0;
+  game.shieldTime = 0;
+  game.crates = [];
+  game.crateCd = 1.6;
+  document.getElementById('menuScreen').classList.add('hidden');
+  document.getElementById('shopScreen').classList.add('hidden');
+  document.getElementById('adminScreen').classList.add('hidden');
+  document.getElementById('userScreen').classList.add('hidden');
+  document.getElementById('balanceWrap').classList.remove('hidden');
+  document.getElementById('bottomControls').classList.remove('hidden');
+  playTone(340, 0.14, 'sawtooth', 0.05);
+  syncBar();
+}
+
+function stopLevel(won, note) {
+  game.running = false;
+  document.getElementById('balanceWrap').classList.add('hidden');
+  document.getElementById('bottomControls').classList.add('hidden');
+  document.getElementById('menuScreen').classList.remove('hidden');
+  const u = me();
+  if (won) {
+    u.coins += game.level.reward;
+    writeDB();
+    document.getElementById('menuStatus').textContent =
+      `Финиш! +${game.level.reward} монет за уровень «${game.level.title}».`;
+    playTone(620, 0.25, 'triangle', 0.07);
+  } else {
+    document.getElementById('menuStatus').textContent = note || 'Мопс улетел с крыши!';
+    playTone(135, 0.25, 'sawtooth', 0.07);
+  }
+  syncBar();
+}
+
+function doJump() {
+  if (game.running && game.jumpY === 0) {
+    game.jumpVy = 550;
+    playTone(470, 0.09, 'triangle', 0.05);
+  }
+}
+
+function useShield() {
+  const u = me();
+  if (!game.running || !u.shieldOwned || game.shieldTime > 0) return;
+  u.shieldOwned = false;
+  u.shieldCost *= 2;
+  game.shieldTime = 10;
+  writeDB();
+  playTone(560, 0.18, 'sine', 0.06);
+  syncBar();
+}
+
+function handleFall(note) {
+  const u = me();
+  if (game.shieldTime > 0) return;
+  if (u.magnetOwned) {
+    u.magnetOwned = false;
+    game.bal = 0;
+    game.balVel = 0;
+    game.crates = [];
+    writeDB();
+    playTone(720, 0.2, 'sine', 0.07);
+    syncBar();
+    return;
+  }
+  stopLevel(false, note);
+}
+
+const leftBtn = document.getElementById('btnLeft');
+const rightBtn = document.getElementById('btnRight');
+['mousedown', 'touchstart'].forEach(ev => {
+  leftBtn.addEventListener(ev, e => { e.preventDefault(); game.left = true; });
+  rightBtn.addEventListener(ev, e => { e.preventDefault(); game.right = true; });
+});
+['mouseup', 'mouseleave', 'touchend', 'touchcancel'].forEach(ev => {
+  leftBtn.addEventListener(ev, () => { game.left = false; });
+  rightBtn.addEventListener(ev, () => { game.right = false; });
+});
+document.getElementById('btnJump').onclick = doJump;
+document.getElementById('btnShield').onclick = useShield;
+document.getElementById('btnBackMenu').onclick = () => {
+  if (game.running) stopLevel(false, 'Заезд остановлен.');
+};
+
+window.addEventListener('keydown', e => {
+  if (e.code === 'ArrowLeft' || e.code === 'KeyA') game.left = true;
+  if (e.code === 'ArrowRight' || e.code === 'KeyD') game.right = true;
+  if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') doJump();
+  if (e.code === 'KeyE') useShield();
+});
+window.addEventListener('keyup', e => {
+  if (e.code === 'ArrowLeft' || e.code === 'KeyA') game.left = false;
+  if (e.code === 'ArrowRight' || e.code === 'KeyD') game.right = false;
+});
+
+document.getElementById('nickField').value = me().nick;
+document.getElementById('btnSaveNick').onclick = () => {
+  const nick = document.getElementById('nickField').value.trim();
+  if (!nick) return;
+  const cur = me();
+  if (nick !== cur.nick) {
+    if (!db.users[nick]) db.users[nick] = { ...cur, nick };
+    db.active = nick;
+    writeDB();
+  }
+  document.getElementById('menuStatus').textContent = 'Ник сохранён: ' + nick;
+  syncBar();
+  drawSearch();
+};
+document.getElementById('btnLoginNick').onclick = () => {
+  const nick = document.getElementById('nickField').value.trim();
+  if (!nick) return;
+  if (!db.users[nick]) db.users[nick] = defaultUser(nick);
+  db.active = nick;
+  writeDB();
+  document.getElementById('menuStatus').textContent = 'Вход в профиль: ' + nick;
+  syncBar();
+  drawSearch();
+};
+
+let pickedNick = null;
+function drawSearch() {
+  const q = document.getElementById('searchField').value.trim().toLowerCase();
+  const list = document.getElementById('searchList');
+  list.innerHTML = '';
+  if (!q) return;
+  Object.values(db.users)
+    .filter(u => u.nick.toLowerCase().includes(q))
+    .forEach(u => {
+      const row = document.createElement('div');
+      row.className = 'item';
+      row.innerHTML = `<span><b>${u.nick}</b> • ${u.coins} монет${u.adminBlocked ? ' • админка заблок.' : ''}</span>`;
+      const b = document.createElement('button');
+      b.textContent = 'Выбрать';
+      b.onclick = () => openUserCard(u.nick);
+      row.appendChild(b);
+      list.appendChild(row);
+    });
+}
+document.getElementById('searchField').addEventListener('input', drawSearch);
+
+function openUserCard(nick) {
+  pickedNick = nick;
+  const u = db.users[nick];
+  if (!u) return;
+  document.getElementById('userTitle').textContent = 'Игрок: ' + u.nick;
+  document.getElementById('userStatus').textContent = 'Баланс: ' + u.coins + ' монет';
+  document.getElementById('modPassField').value = '';
+  document.getElementById('modBody').classList.add('hidden');
+  document.getElementById('userScreen').classList.remove('hidden');
+}
+document.getElementById('btnSwitchUser').onclick = () => {
+  if (!pickedNick) return;
+  db.active = pickedNick;
+  document.getElementById('nickField').value = pickedNick;
+  writeDB();
+  document.getElementById('userScreen').classList.add('hidden');
+  document.getElementById('menuStatus').textContent = 'Активный профиль: ' + pickedNick;
+  syncBar();
+};
+document.getElementById('btnModCheck').onclick = () => {
+  if (document.getElementById('modPassField').value !== MOD_CODE) {
+    document.getElementById('userStatus').textContent = 'Неверный пароль!';
+    return;
+  }
+  const u = db.users[pickedNick];
+  document.getElementById('modBody').classList.remove('hidden');
+  document.getElementById('modCoinsField').value = u.coins;
+  document.getElementById('btnModBlock').textContent =
+    u.adminBlocked ? 'Разблокировать админ-панель' : 'Заблокировать админ-панель';
+  document.getElementById('userStatus').textContent = 'Управление открыто.';
+};
+document.getElementById('btnModSaveCoins').onclick = () => {
+  const u = db.users[pickedNick];
+  const val = parseInt(document.getElementById('modCoinsField').value, 10);
+  if (!Number.isNaN(val) && val >= 0) {
+    u.coins = val;
+    writeDB();
+    syncBar();
+    drawSearch();
+    document.getElementById('userStatus').textContent = 'Баланс изменён: ' + u.coins;
+  }
+};
+document.getElementById('btnModBlock').onclick = () => {
+  const u = db.users[pickedNick];
+  u.adminBlocked = !u.adminBlocked;
+  writeDB();
+  drawSearch();
+  document.getElementById('btnModBlock').textContent =
+    u.adminBlocked ? 'Разблокировать админ-панель' : 'Заблокировать админ-панель';
+  document.getElementById('userStatus').textContent =
+    u.adminBlocked ? 'Админ-панель заблокирована.' : 'Админ-панель разблокирована.';
+};
+document.getElementById('btnUserClose').onclick = () => {
+  document.getElementById('userScreen').classList.add('hidden');
+};
+
+function drawShop() {
+  const u = me();
+  const sBox = document.getElementById('skinsBox');
+  sBox.innerHTML = '';
+  SKINS.forEach(s => {
+    const owned = u.skins.includes(s.id);
+    const equipped = u.skin === s.id;
+    const row = document.createElement('div');
+    row.className = 'item';
+    row.innerHTML = `<span><b>${s.name}</b> • ${s.price} монет</span>`;
+    const btn = document.createElement('button');
+    if (equipped) {
+      btn.textContent = 'Выбран';
+      btn.disabled = true;
+    } else if (owned) {
+      btn.className = 'btn-green';
+      btn.textContent = 'Надеть';
+      btn.onclick = () => {
+        u.skin = s.id;
+        writeDB();
+        drawShop();
+      };
+    } else {
+      btn.className = 'btn-yellow';
+      btn.textContent = 'Купить';
+      btn.onclick = () => {
+        if (u.coins < s.price) {
+          document.getElementById('shopStatus').textContent = 'Не хватает монет!';
+          return;
+        }
+        u.coins -= s.price;
+        u.skins.push(s.id);
+        u.skin = s.id;
+        writeDB();
+        syncBar();
+        drawShop();
+      };
+    }
+    row.appendChild(btn);
+    sBox.appendChild(row);
+  });
+
+  const uBox = document.getElementById('upgradesBox');
+  uBox.innerHTML = '';
+
+  const shRow = document.createElement('div');
+  shRow.className = 'item';
+  shRow.innerHTML = `<span><b>Щит на 10 сек (1 раз)</b><br>Цена: ${u.shieldCost} монет (после использования ×2)</span>`;
+  const shBtn = document.createElement('button');
+  shBtn.className = 'btn-yellow';
+  shBtn.textContent = u.shieldOwned ? 'В наличии' : 'Купить';
+  shBtn.disabled = u.shieldOwned;
+  shBtn.onclick = () => {
+    if (u.coins < u.shieldCost) {
+      document.getElementById('shopStatus').textContent = 'Не хватает монет на щит!';
+      return;
+    }
+    u.coins -= u.shieldCost;
+    u.shieldOwned = true;
+    writeDB();
+    syncBar();
+    drawShop();
+  };
+  shRow.appendChild(shBtn);
+  uBox.appendChild(shRow);
+
+  const mgRow = document.createElement('div');
+  mgRow.className = 'item';
+  mgRow.innerHTML = `<span><b>Магнит спасения (1 раз)</b><br>Цена: 5000 монет</span>`;
+  const mgBtn = document.createElement('button');
+  mgBtn.className = 'btn-yellow';
+  mgBtn.textContent = u.magnetOwned ? 'В наличии' : 'Купить';
+  mgBtn.disabled = u.magnetOwned;
+  mgBtn.onclick = () => {
+    if (u.coins < 5000) {
+      document.getElementById('shopStatus').textContent = 'Не хватает монет на магнит!';
+      return;
+    }
+    u.coins -= 5000;
+    u.magnetOwned = true;
+    writeDB();
+    syncBar();
+    drawShop();
+  };
+  mgRow.appendChild(mgBtn);
+  uBox.appendChild(mgRow);
+}
+
+document.getElementById('btnShop').onclick = () => {
+  document.getElementById('shopStatus').textContent = '';
+  drawShop();
+  document.getElementById('shopScreen').classList.remove('hidden');
+};
+document.getElementById('btnShopClose').onclick = () => {
+  document.getElementById('shopScreen').classList.add('hidden');
+};
+document.getElementById('tabSkins').onclick = () => {
+  document.getElementById('skinsBox').classList.remove('hidden');
+  document.getElementById('upgradesBox').classList.add('hidden');
+};
+document.getElementById('tabUpgrades').onclick = () => {
+  document.getElementById('skinsBox').classList.add('hidden');
+  document.getElementById('upgradesBox').classList.remove('hidden');
+};
+
+document.getElementById('btnAdmin').onclick = () => {
+  const u = me();
+  document.getElementById('adminPassField').value = '';
+  document.getElementById('adminBody').classList.add('hidden');
+  document.getElementById('adminStatus').textContent =
+    u.adminBlocked ? 'Админ-панель заблокирована для этого профиля.' : '';
+  document.getElementById('adminScreen').classList.remove('hidden');
+};
+document.getElementById('btnAdminCheck').onclick = () => {
+  const u = me();
+  if (u.adminBlocked) {
+    document.getElementById('adminStatus').textContent = 'Доступ заблокирован!';
+    return;
+  }
+  if (document.getElementById('adminPassField').value !== ADMIN_CODE) {
+    document.getElementById('adminStatus').textContent = 'Неверный пароль!';
+    return;
+  }
+  document.getElementById('adminBody').classList.remove('hidden');
+  document.getElementById('adminCoinsField').value = u.coins;
+  document.getElementById('adminStatus').textContent = 'Панель открыта.';
+};
+document.getElementById('btnAdminSetCoins').onclick = () => {
+  const u = me();
+  const val = parseInt(document.getElementById('adminCoinsField').value, 10);
+  if (!Number.isNaN(val) && val >= 0) {
+    u.coins = val;
+    writeDB();
+    syncBar();
+    document.getElementById('adminStatus').textContent = 'Новый баланс: ' + u.coins;
+  }
+};
+document.getElementById('btnAdminClose').onclick = () => {
+  document.getElementById('adminScreen').classList.add('hidden');
+};
+
+function roundRect(x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.lineTo(x + w - r, y);
+  ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+  ctx.lineTo(x + w, y + h - r);
+  ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+  ctx.lineTo(x + r, y + h);
+  ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+  ctx.lineTo(x, y + r);
+  ctx.quadraticCurveTo(x, y, x + r, y);
+  ctx.closePath();
+}
+
+function renderWorld(ts) {
+  const w = canvas.width;
+  const h = canvas.height;
+  const roofY = Math.round(h * 0.62);
+  const railY = Math.round(h * 0.85);
+
+  const sky = ctx.createLinearGradient(0, 0, 0, railY);
+  sky.addColorStop(0, '#4ea8de');
+  sky.addColorStop(0.65, '#90dbf4');
+  sky.addColorStop(1, '#e8f7fc');
+  ctx.fillStyle = sky;
+  ctx.fillRect(0, 0, w, railY);
+
+  ctx.fillStyle = 'rgba(255, 245, 180, 0.9)';
+  ctx.beginPath();
+  ctx.arc(w * 0.8, h * 0.2, 44, 0, Math.PI * 2);
+  ctx.fill();
+
+  const cloudSpan = 280;
+  const cloudShift = (game.dist * 0.08) % cloudSpan;
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.82)';
+  for (let x = -cloudShift - cloudSpan; x < w + cloudSpan; x += cloudSpan) {
+    ctx.beginPath();
+    ctx.arc(x + 40, h * 0.22, 24, 0, Math.PI * 2);
+    ctx.arc(x + 68, h * 0.2, 30, 0, Math.PI * 2);
+    ctx.arc(x + 98, h * 0.23, 22, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  const hillSpan = 360;
+  const hillShift = (game.dist * 0.16) % hillSpan;
+  ctx.fillStyle = '#6ba368';
+  ctx.beginPath();
+  ctx.moveTo(0, railY);
+  for (let x = -hillShift - hillSpan; x <= w + hillSpan; x += hillSpan) {
+    ctx.quadraticCurveTo(x + hillSpan * 0.5, railY - 155, x + hillSpan, railY - 30);
+  }
+  ctx.lineTo(w, railY);
+  ctx.closePath();
+  ctx.fill();
+
+  const pineSpan = 140;
+  const pineShift = (game.dist * 0.34) % pineSpan;
+  for (let x = -pineShift - pineSpan; x < w + pineSpan; x += pineSpan) {
+    ctx.fillStyle = '#5c4033';
+    ctx.fillRect(x + 26, railY - 58, 10, 58);
+    ctx.fillStyle = '#2d6a4f';
+    ctx.beginPath();
+    ctx.moveTo(x + 31, railY - 130);
+    ctx.lineTo(x + 4, railY - 52);
+    ctx.lineTo(x + 58, railY - 52);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  const mastSpan = 340;
+  const mastShift = (game.dist * 0.72) % mastSpan;
+  ctx.fillStyle = '#495057';
+  for (let x = -mastShift - mastSpan; x < w + mastSpan; x += mastSpan) {
+    ctx.fillRect(x, h * 0.24, 7, railY - h * 0.24);
+    ctx.fillRect(x - 16, h * 0.26, 40, 4);
+  }
+  ctx.strokeStyle = 'rgba(30,30,30,0.65)';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(0, h * 0.26);
+  ctx.lineTo(w, h * 0.26);
+  ctx.stroke();
+
+  ctx.fillStyle = '#6c757d';
+  ctx.fillRect(0, railY, w, h - railY);
+  const sleeperSpan = 42;
+  const sleeperShift = (game.dist * 1.15) % sleeperSpan;
+  ctx.fillStyle = '#4a3525';
+  for (let x = -sleeperShift - sleeperSpan; x < w + sleeperSpan; x += sleeperSpan) {
+    ctx.fillRect(x, railY + 10, 22, 8);
+  }
+  ctx.fillStyle = '#ced4da';
+  ctx.fillRect(0, railY + 4, w, 5);
+
+  const carLen = 300;
+  const gap = 16;
+  const stride = carLen + gap;
+  const carShift = (game.dist * 0.92) % stride;
+  for (let x = -carShift - stride; x < w + stride; x += stride) {
+    ctx.fillStyle = '#1d4ed8';
+    roundRect(x, roofY, carLen, railY - roofY - 12, 10);
+    ctx.fill();
+
+    ctx.fillStyle = '#e63946';
+    ctx.fillRect(x + 2, roofY + 56, carLen - 4, 12);
+
+    ctx.fillStyle = '#f1f5f9';
+    roundRect(x - 4, roofY - 8, carLen + 8, 12, 6);
+    ctx.fill();
+
+    ctx.fillStyle = '#bae6fd';
+    for (let wx = 18; wx < carLen - 44; wx += 58) {
+      roundRect(x + wx, roofY + 16, 42, 30, 6);
+      ctx.fill();
+    }
+
+    ctx.fillStyle = '#1f2937';
+    ctx.beginPath();
+    ctx.arc(x + 52, railY - 6, 15, 0, Math.PI * 2);
+    ctx.arc(x + carLen - 52, railY - 6, 15, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  game.crates.forEach(c => {
+    ctx.fillStyle = '#bc8a4f';
+    roundRect(c.x, roofY - 8 - c.h, c.w, c.h, 5);
+    ctx.fill();
+    ctx.strokeStyle = '#6c4820';
+    ctx.lineWidth = 3;
+    ctx.stroke();
+  });
+
+  const skin = SKINS.find(s => s.id === me().skin) || SKINS[0];
+  const px = w * 0.28 + game.bal * 68;
+  const py = roofY - 8 - game.jumpY;
+  const hop = game.running && game.jumpY === 0 ? Math.abs(Math.sin(ts * 0.018)) * 5 : 0;
+
+  ctx.save();
+  ctx.translate(px, py - hop);
+  ctx.rotate(game.bal * 0.34);
+
+  ctx.strokeStyle = skin.fur;
+  ctx.lineWidth = 6;
+  ctx.beginPath();
+  ctx.arc(-28, -24, 7, 0.2, Math.PI * 1.65);
+  ctx.stroke();
+
+  const paw = game.running ? Math.sin(ts * 0.025) * 6 : 0;
+  ctx.fillStyle = skin.dark;
+  roundRect(-18 + paw, -11, 9, 13, 4);
+  ctx.fill();
+  roundRect(8 - paw, -11, 9, 13, 4);
+  ctx.fill();
+
+  ctx.fillStyle = skin.fur;
+  ctx.beginPath();
+  ctx.ellipse(-2, -22, 26, 15, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  if (skin.scarf) {
+    ctx.fillStyle = skin.scarf;
+    roundRect(6, -34, 15, 9, 4);
+    ctx.fill();
+    roundRect(-18, -31, 26, 6, 3);
+    ctx.fill();
+  }
+
+  ctx.fillStyle = skin.fur;
+  ctx.beginPath();
+  ctx.arc(24, -35, 14, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = skin.dark;
+  ctx.beginPath();
+  ctx.ellipse(15, -43, 5, 8, -0.35, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.beginPath();
+  ctx.ellipse(32, -31, 8, 7, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = '#fff';
+  ctx.beginPath();
+  ctx.arc(27, -38, 4.2, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#111';
+  ctx.beginPath();
+  ctx.arc(28.5, -38, 2.1, 0, Math.PI * 2);
+  ctx.fill();
+
+  if (skin.hat) {
+    ctx.fillStyle = skin.hat;
+    roundRect(12, -52, 24, 9, 3);
+    ctx.fill();
+    ctx.fillRect(26, -45, 14, 3);
+  }
+
+  if (game.shieldTime > 0) {
+    ctx.strokeStyle = '#00f5d4';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(4, -27, 42, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function tick(ts) {
+  if (!game.prevTs) game.prevTs = ts;
+  const dt = Math.min(0.05, (ts - game.prevTs) / 1000);
+  game.prevTs = ts;
+
+  const flow = game.running ? 280 + Math.log10(game.level.speed + 10) * 190 : 120;
+  game.dist += flow * dt;
+
+  if (game.running) {
+    game.timeLeft -= dt;
+    if (game.shieldTime > 0) game.shieldTime = Math.max(0, game.shieldTime - dt);
+
+    const wind = (Math.sin(ts * 0.0043) + Math.cos(ts * 0.0071) * 0.7) * game.level.shake;
+    const steer = (game.right ? 1 : 0) - (game.left ? 1 : 0);
+    game.balVel += (wind + steer * 2.5) * dt;
+    game.balVel *= 0.92;
+    game.bal += game.balVel * dt;
+
+    if (game.jumpY > 0 || game.jumpVy > 0) {
+      game.jumpY += game.jumpVy * dt;
+      game.jumpVy -= 1350 * dt;
+      if (game.jumpY <= 0) {
+        game.jumpY = 0;
+        game.jumpVy = 0;
+      }
+    }
+
+    game.crateCd -= dt;
+    if (game.crateCd <= 0) {
+      game.crates.push({ x: canvas.width + 40, w: 36, h: 32 });
+      game.crateCd = Math.max(1.1, 2.5 - game.level.id * 0.25);
+    }
+
+    const crateSpeed = 300 + game.level.id * 65;
+    const px = canvas.width * 0.28 + game.bal * 68;
+    game.crates.forEach(c => { c.x -= crateSpeed * dt; });
+    game.crates = game.crates.filter(c => c.x + c.w > -40);
+
+    for (const c of game.crates) {
+      if (px + 20 > c.x && px - 18 < c.x + c.w && game.jumpY < c.h - 4) {
+        if (game.shieldTime > 0) {
+          c.x = -100;
+        } else {
+          handleFall('Мопс зацепил коробку!');
+          break;
+        }
+      }
+    }
+
+    if (game.running && Math.abs(game.bal) > 1) {
+      if (game.shieldTime > 0) {
+        game.bal = Math.sign(game.bal) * 0.95;
+      } else {
+        handleFall('Мопс потерял баланс и слетел!');
+      }
+    }
+
+    if (game.running && game.timeLeft <= 0) {
+      stopLevel(true);
+    }
+
+    document.getElementById('balanceMarker').style.left =
+      Math.max(0, Math.min(100, 50 + game.bal * 50)) + '%';
+
+    game.clackCd += dt;
+    if (game.clackCd > 0.22) {
+      game.clackCd = 0;
+      playTone(95 + game.level.id * 18, 0.04, 'triangle', 0.02);
+    }
+    syncBar();
+  }
+
+  renderWorld(ts);
+  requestAnimationFrame(tick);
+}
+
+drawLevels();
+syncBar();
+requestAnimationFrame(tick);
+</script>
+</body>
+</html>
